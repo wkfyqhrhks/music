@@ -1,0 +1,1547 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>STUDIO 4 · 웹 작곡 & 비트 메이커 스튜디오</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  :root {
+    --bg-dark: #0e131b;
+    --panel-bg: #161e2b;
+    --panel-border: #2a374d;
+    --accent: #f5b951;
+    --accent-hover: #ffd07b;
+    --text-main: #eef4fc;
+    --text-sub: #8ea2bd;
+    --t0: #ff6b8b; /* Lead Synth */
+    --t1: #4ecdc4; /* Electric Piano / Pad */
+    --t2: #a78bfa; /* Deep Bass */
+    --t3: #f59e0b; /* Drum Kit */
+  }
+  body {
+    margin: 0;
+    background: var(--bg-dark);
+    color: var(--text-main);
+    font-family: 'Pretendard', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* 상단 트랜스포트 & 글로벌 컨트롤 바 */
+  header {
+    background: #131a26;
+    border-bottom: 2px solid var(--panel-border);
+    padding: 12px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-logo {
+    background: linear-gradient(135deg, #f5b951, #ff6b8b);
+    color: #111827;
+    font-weight: 900;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 18px;
+    letter-spacing: -0.3px;
+  }
+
+  .transport-bar, .project-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .ctrl-group {
+    background: #0d121a;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  button, select, input[type="number"] {
+    font: inherit;
+    border: 0;
+    border-radius: 8px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+  button {
+    padding: 8px 13px;
+    background: #243146;
+    color: var(--text-main);
+    border: 1px solid #364866;
+  }
+  button:hover:not(:disabled) { background: #2f3f59; }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  button.play-btn { background: #10b981; color: #052e16; border-color: #34d399; }
+  button.play-btn.playing { background: #ef4444; color: #fff; border-color: #f87171; }
+  button.gold-btn { background: linear-gradient(180deg, #f7c568, #d99b32); color: #161e2b; border: none; }
+  button.gold-btn:hover:not(:disabled) { filter: brightness(1.08); }
+
+  select, input[type="number"] {
+    background: #1a2434;
+    color: var(--text-main);
+    border: 1px solid #354663;
+    padding: 6px 8px;
+  }
+  input[type="number"] { width: 64px; text-align: center; }
+
+  /* 메인 워크스페이스 */
+  main {
+    flex: 1;
+    max-width: 1520px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 330px;
+    gap: 14px;
+  }
+
+  .panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* 4마디 편곡 타임라인 & 트랙 헤더 */
+  .section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--text-sub);
+    letter-spacing: 0.5px;
+  }
+
+  .arrangement-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .arr-row {
+    display: grid;
+    grid-template-columns: 195px repeat(4, 1fr);
+    gap: 6px;
+    align-items: center;
+  }
+  .track-selector {
+    background: #101722;
+    border: 2px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .track-selector.active {
+    background: #1d283a;
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(245, 185, 81, 0.18);
+  }
+  .track-badge {
+    width: 10px;
+    height: 28px;
+    border-radius: 4px;
+    margin-right: 8px;
+  }
+  .bar-clip {
+    height: 46px;
+    background: #101722;
+    border: 1px solid #28354a;
+    border-radius: 9px;
+    padding: 4px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+  }
+  .bar-clip.active-bar {
+    border: 2px solid #fff;
+    background: #1c2738;
+  }
+  .bar-clip.playing-bar {
+    box-shadow: inset 0 0 14px rgba(16, 185, 129, 0.35);
+  }
+  .bar-clip-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-sub);
+    font-weight: 700;
+  }
+  .mini-notes {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 20px;
+  }
+  .mini-dot {
+    flex: 1;
+    border-radius: 2px;
+    min-height: 2px;
+    opacity: 0.85;
+  }
+
+  /* 피아노 롤 에디터 */
+  .pianoroll-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    background: #101722;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+  }
+  .bar-tabs {
+    display: flex;
+    gap: 4px;
+  }
+  .bar-tab {
+    padding: 5px 11px;
+    font-size: 12px;
+    border-radius: 6px;
+    background: #1b2536;
+    color: var(--text-sub);
+  }
+  .bar-tab.active {
+    background: var(--accent);
+    color: #111827;
+  }
+
+  .pianoroll-wrap {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    background: #0b0f16;
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .piano-keys {
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid #2c3a50;
+  }
+  .key-label {
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 700;
+    border-bottom: 1px solid #1b2433;
+    cursor: pointer;
+  }
+  .key-label.white { background: #e2e8f0; color: #0f172a; }
+  .key-label.black { background: #1e293b; color: #cbd5e1; }
+  .key-label.drum { background: #182232; color: #fbbf24; }
+  .key-label:hover { filter: brightness(1.12); }
+
+  .step-grid {
+    display: grid;
+    grid-template-columns: repeat(16, 1fr);
+    position: relative;
+  }
+  .step-cell {
+    height: 24px;
+    border-right: 1px solid #1a2332;
+    border-bottom: 1px solid #1a2332;
+    background: #101622;
+    cursor: pointer;
+    position: relative;
+  }
+  .step-cell.beat-start { border-left: 1px solid #324461; }
+  .step-cell.black-row { background: #0c111b; }
+  .step-cell:hover { background: rgba(255, 255, 255, 0.08); }
+  .step-cell.on::after {
+    content: '';
+    position: absolute;
+    inset: 2px;
+    border-radius: 4px;
+    background: var(--active-track-color, #f5b951);
+    box-shadow: 0 0 8px var(--active-track-color, #f5b951);
+  }
+  .step-cell.playhead {
+    background: rgba(255, 255, 255, 0.16) !important;
+  }
+
+  /* 우측 믹서 & 프로젝트 관리 패널 */
+  .mixer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mixer-strip {
+    background: #101722;
+    border: 1px solid #28364c;
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mixer-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .ms-btns {
+    display: flex;
+    gap: 4px;
+  }
+  .ms-btn {
+    padding: 3px 8px;
+    font-size: 11px;
+    border-radius: 5px;
+    background: #1d283a;
+    color: #94a3b8;
+  }
+  .ms-btn.mute.active { background: #ef4444; color: #fff; }
+  .ms-btn.solo.active { background: #eab308; color: #0f172a; }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-sub);
+  }
+  .slider-row input[type="range"] {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .meter-bar {
+    height: 5px;
+    background: #1b2536;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #10b981, #f5b951, #ef4444);
+    transition: width 0.08s ease-out;
+  }
+
+  /* 상태 메시지 토스트 */
+  #toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: #1e293b;
+    border: 1px solid var(--accent);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: all 0.25s;
+    z-index: 50;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 1024px) {
+    main { grid-template-columns: 1fr; }
+    .arr-row { grid-template-columns: 150px repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">STUDIO 4</div>
+    <div>
+      <h1>웹 작곡 & 비트 메이커 스튜디오</h1>
+      <small style="color:var(--text-sub);font-size:11px;">4트랙 신디사이저 · 4마디 편곡 · 피아노 롤 · 믹서 & WAV 마스터링</small>
+    </div>
+  </div>
+
+  <!-- 재생 & 장르 & BPM 컨트롤 -->
+  <div class="transport-bar">
+    <button id="btn-play" class="play-btn">▶ 재생 (Space)</button>
+    <button id="btn-stop">■ 정지</button>
+
+    <div class="ctrl-group">
+      <span>장르</span>
+      <select id="genre-select">
+        <option value="lofi">☕ 로파이 힙합 (Lo-Fi)</option>
+        <option value="synthwave">🌆 신스웨이브 (Synthwave)</option>
+        <option value="house">🎧 딥 하우스 (Deep House)</option>
+        <option value="chiptune">👾 8비트 칩튠 (Chiptune)</option>
+      </select>
+      <button id="btn-load-preset" style="padding:5px 9px;font-size:12px;">데모 곡 불러오기</button>
+    </div>
+
+    <div class="ctrl-group">
+      <span>BPM</span>
+      <input type="number" id="bpm-input" value="92" min="60" max="180">
+    </div>
+  </div>
+
+  <!-- 프로젝트 저장 & WAV 출력 -->
+  <div class="project-bar">
+    <button id="btn-save-proj">💾 프로젝트 저장</button>
+    <label style="background:#243146;border:1px solid #364866;padding:8px 12px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;">
+      📂 불러오기
+      <input type="file" id="file-load-proj" accept=".json" style="display:none;">
+    </label>
+    <button id="btn-export-wav" class="gold-btn">🎵 WAV 음원 출력</button>
+  </div>
+</header>
+
+<main>
+  <!-- 좌측: 4마디 편곡 뷰 + 피아노 롤 에디터 -->
+  <div class="panel">
+    <div class="section-title">
+      <span>1. 4마디 편곡 타임라인 (트랙 및 마디 클릭으로 편집 전환)</span>
+      <span id="play-pos-label" style="color:var(--accent);">마디 1 · 스텝 1 / 64</span>
+    </div>
+
+    <div class="arrangement-grid" id="arrangement-grid"></div>
+
+    <div class="pianoroll-header">
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span id="editor-track-badge" style="width:12px;height:12px;border-radius:50%;background:var(--t0);"></span>
+        <strong id="editor-title" style="font-size:14px;">트랙 1: 리드 신스 (Lead)</strong>
+        <span style="font-size:12px;color:var(--text-sub);">— 마디 선택:</span>
+        <div class="bar-tabs" id="bar-tabs">
+          <button class="bar-tab active" data-bar="0">1마디</button>
+          <button class="bar-tab" data-bar="1">2마디</button>
+          <button class="bar-tab" data-bar="2">3마디</button>
+          <button class="bar-tab" data-bar="3">4마디</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:6px;">
+        <button id="btn-copy-bar" style="padding:5px 9px;font-size:11px;">📋 1마디 패턴 전 마디 복제</button>
+        <button id="btn-clear-bar" style="padding:5px 9px;font-size:11px;">🧹 현재 마디 지우기</button>
+      </div>
+    </div>
+
+    <div class="pianoroll-wrap">
+      <div class="piano-keys" id="piano-keys"></div>
+      <div class="step-grid" id="step-grid"></div>
+    </div>
+  </div>
+
+  <!-- 우측: 4채널 오디오 믹서 & 마스터 -->
+  <div class="panel">
+    <div class="section-title">
+      <span>2. 4채널 믹서 & 악기 음색 설정</span>
+      <button id="btn-reset-all" style="padding:4px 8px;font-size:11px;">새 프로젝트</button>
+    </div>
+
+    <div class="mixer-list" id="mixer-list"></div>
+
+    <div class="mixer-strip" style="margin-top:auto;border-color:var(--accent);">
+      <div class="mixer-top">
+        <span>🎚️ MASTER OUT (스테레오 마스터)</span>
+        <span id="master-vol-val" style="color:var(--accent);">85%</span>
+      </div>
+      <div class="slider-row">
+        <span>볼륨</span>
+        <input type="range" id="master-vol" min="0" max="100" value="85">
+      </div>
+      <div style="font-size:11px;color:var(--text-sub);line-height:1.5;">
+        • <b>피아노 롤</b>: 칸을 클릭해 음표를 찍거나 지우고, 좌측 건반을 눌러 음색을 미리 들어보세요.<br>
+        • <b>WAV 출력</b>: 설정된 BPM·믹서 밸런스·악기 음색 그대로 4마디 전체 루프를 무손실 WAV 파일로 렌더링합니다.
+      </div>
+    </div>
+  </div>
+</main>
+
+<div id="toast">메시지</div>
+
+<script>
+(() => {
+  // === 1. 음계 및 트랙 기본 정의 ===
+  // 14개 음높이 (위에서 아래로: C5 ~ C3 펜타토닉 + 확장 음계)
+  const MELODIC_NOTES = [
+    { name: 'C5', midi: 72, black: false },
+    { name: 'B4', midi: 71, black: false },
+    { name: 'A4', midi: 69, black: false },
+    { name: 'G4', midi: 67, black: false },
+    { name: 'F#4', midi: 66, black: true },
+    { name: 'E4', midi: 64, black: false },
+    { name: 'D4', midi: 62, black: false },
+    { name: 'C4', midi: 60, black: false },
+    { name: 'B3', midi: 59, black: false },
+    { name: 'A3', midi: 57, black: false },
+    { name: 'G3', midi: 55, black: false },
+    { name: 'E3', midi: 52, black: false },
+    { name: 'D3', midi: 50, black: false },
+    { name: 'C3', midi: 48, black: false }
+  ];
+
+  // 드럼 트랙(트랙 4) 전용 14개 타악기 패드 매핑
+  const DRUM_ROWS = [
+    { name: 'Crash 심벌', type: 'crash' },
+    { name: 'Open 하이햇', type: 'openhat' },
+    { name: 'Closed 하이햇', type: 'hihat' },
+    { name: 'Shaker 셰이커', type: 'shaker' },
+    { name: 'Clap 박수', type: 'clap' },
+    { name: 'Rimshot 림샷', type: 'rim' },
+    { name: 'High Tom 탐1', type: 'tomHi' },
+    { name: 'Mid Tom 탐2', type: 'tomMid' },
+    { name: 'Low Tom 탐3', type: 'tomLow' },
+    { name: 'Snare 스네어', type: 'snare' },
+    { name: 'Cowbell 카우벨', type: 'cowbell' },
+    { name: 'Sub 808 서브', type: 'sub808' },
+    { name: 'Punch 킥', type: 'kickPunch' },
+    { name: 'Deep Kick 킥', type: 'kick' }
+  ];
+
+  const NUM_ROWS = 14;
+  const NUM_BARS = 4;
+  const STEPS_PER_BAR = 16;
+  const TOTAL_STEPS = NUM_BARS * STEPS_PER_BAR; // 64 스텝
+
+  // 4개 악기 트랙 구성 (각기 다른 신디사이저 엔진 탑재)
+  const TRACK_CONFIGS = [
+    {
+      id: 0,
+      name: '리드 신스 (Lead)',
+      color: '#ff6b8b',
+      isDrum: false,
+      tones: [
+        { id: 'sawLead', label: '브라이트 쏘우 리드' },
+        { id: 'bellLead', label: '벨 & 플럭 신스' },
+        { id: 'retroSquare', label: '레트로 8비트 스퀘어' }
+      ]
+    },
+    {
+      id: 1,
+      name: '코드 건반 (Keys)',
+      color: '#4ecdc4',
+      isDrum: false,
+      tones: [
+        { id: 'epiano', label: '일렉트릭 피아노 (EP)' },
+        { id: 'warmPad', label: '웜 아날로그 패드' },
+        { id: 'organ', label: '재즈 오르간' }
+      ]
+    },
+    {
+      id: 2,
+      name: '베이스 (Bass)',
+      color: '#a78bfa',
+      isDrum: false,
+      tones: [
+        { id: 'subBass', label: '딥 서브 베이스' },
+        { id: 'acidBass', label: '신스 애시드 베이스' },
+        { id: 'pluckBass', label: '펑키 슬랩 베이스' }
+      ]
+    },
+    {
+      id: 3,
+      name: '드럼 킷 (Drums)',
+      color: '#f59e0b',
+      isDrum: true,
+      tones: [
+        { id: 'lofiKit', label: '로파이 빈티지 킷' },
+        { id: 'clubKit', label: '일렉트로닉 808 킷' },
+        { id: 'chipKit', label: '칩튠 노이즈 킷' }
+      ]
+    }
+  ];
+
+  // === 2. 프로젝트 데이터 모델 ===
+  function createEmptyGrid() {
+    return Array.from({ length: NUM_ROWS }, () => Array(TOTAL_STEPS).fill(false));
+  }
+
+  let project = {
+    bpm: 92,
+    genre: 'lofi',
+    masterVol: 0.85,
+    tracks: TRACK_CONFIGS.map((cfg, i) => ({
+      id: cfg.id,
+      tone: cfg.tones[0].id,
+      volume: i === 3 ? 0.9 : 0.78,
+      pan: i === 0 ? -0.15 : i === 1 ? 0.18 : 0,
+      mute: false,
+      solo: false,
+      grid: createEmptyGrid()
+    }))
+  };
+
+  let selectedTrack = 0;
+  let selectedBar = 0;
+  let isPlaying = false;
+  let currentStep = 0;
+  let timerId = null;
+  let meterLevels = [0, 0, 0, 0];
+
+  // === 3. 장르별 4마디 데모 곡 프리셋 ===
+  const GENRE_PRESETS = {
+    lofi: {
+      bpm: 86,
+      tones: ['bellLead', 'epiano', 'subBass', 'lofiKit'],
+      patterns: [
+        // Track 0: Lead
+        [
+          [0, 2], [3, 6], [5, 10], [2, 14],
+          [1, 18], [3, 22], [6, 26], [7, 30],
+          [0, 34], [2, 38], [3, 42], [5, 46],
+          [6, 50], [5, 54], [7, 58]
+        ],
+        // Track 1: EP Chords (4마디 코드 진행)
+        [
+          [7, 0], [5, 0], [3, 0], [1, 0],
+          [8, 16], [6, 16], [4, 16], [2, 16],
+          [9, 32], [7, 32], [5, 32], [3, 32],
+          [10, 48], [8, 48], [6, 48], [4, 48]
+        ],
+        // Track 2: Deep Bass
+        [
+          [13, 0], [13, 6], [11, 10], [12, 14],
+          [12, 16], [12, 22], [10, 26],
+          [11, 32], [11, 38], [9, 42],
+          [10, 48], [10, 54], [13, 60]
+        ],
+        // Track 3: Lo-Fi Drums (13: Kick, 9: Snare, 2: Hihat)
+        buildDrumLoop([0, 7, 10], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14])
+      ]
+    },
+    synthwave: {
+      bpm: 112,
+      tones: ['sawLead', 'warmPad', 'acidBass', 'clubKit'],
+      patterns: [
+        [
+          [0, 0], [3, 3], [5, 6], [3, 8], [0, 12],
+          [1, 16], [3, 19], [6, 22], [3, 24], [1, 28],
+          [2, 32], [5, 35], [7, 38], [5, 40], [2, 44],
+          [3, 48], [2, 52], [1, 56], [0, 60]
+        ],
+        [
+          [7, 0], [5, 0], [3, 0],
+          [8, 16], [5, 16], [3, 16],
+          [9, 32], [7, 32], [5, 32],
+          [10, 48], [7, 48], [3, 48]
+        ],
+        // 8분음표 드라이빙 신스 베이스
+        Array.from({ length: 32 }, (_, i) => {
+          const bar = Math.floor(i / 8);
+          const root = [13, 12, 11, 10][bar];
+          return [i % 2 === 1 ? root - 3 : root, i * 2];
+        }),
+        buildDrumLoop([0, 4, 8, 12], [4, 12], [2, 6, 10, 14], [14])
+      ]
+    },
+    house: {
+      bpm: 124,
+      tones: ['bellLead', 'organ', 'pluckBass', 'clubKit'],
+      patterns: [
+        [
+          [3, 2], [3, 6], [5, 10], [7, 14],
+          [2, 18], [3, 22], [5, 26], [3, 30],
+          [0, 34], [2, 38], [3, 42], [5, 46],
+          [3, 50], [5, 54], [7, 58], [5, 62]
+        ],
+        [
+          [7, 2], [5, 2], [3, 2], [7, 10], [5, 10],
+          [8, 18], [6, 18], [3, 18], [8, 26], [6, 26],
+          [9, 34], [7, 34], [5, 34], [9, 42], [7, 42],
+          [10, 50], [7, 50], [3, 50], [10, 58], [7, 58]
+        ],
+        [
+          [13, 2], [13, 6], [11, 10], [13, 14],
+          [12, 18], [12, 22], [10, 26], [12, 30],
+          [11, 34], [11, 38], [9, 42], [11, 46],
+          [10, 50], [10, 54], [13, 58], [13, 62]
+        ],
+        buildDrumLoop([0, 4, 8, 12], [4, 12], [2, 6, 10, 14], [7, 15], true)
+      ]
+    },
+    chiptune: {
+      bpm: 136,
+      tones: ['retroSquare', 'epiano', 'subBass', 'chipKit'],
+      patterns: [
+        [
+          [0, 0], [3, 2], [5, 4], [7, 6], [5, 8], [3, 10], [0, 12], [2, 14],
+          [1, 16], [3, 18], [6, 20], [8, 22], [6, 24], [3, 26], [1, 28],
+          [2, 32], [5, 34], [7, 36], [9, 38], [7, 40], [5, 42], [2, 44],
+          [3, 48], [2, 50], [1, 52], [0, 54], [0, 56], [0, 60]
+        ],
+        [
+          [7, 0], [5, 4], [3, 8], [5, 12],
+          [8, 16], [6, 20], [3, 24], [6, 28],
+          [9, 32], [7, 36], [5, 40], [7, 44],
+          [10, 48], [7, 52], [3, 56], [0, 60]
+        ],
+        [
+          [13, 0], [10, 4], [13, 8], [10, 12],
+          [12, 16], [9, 20], [12, 24], [9, 28],
+          [11, 32], [8, 36], [11, 40], [8, 44],
+          [10, 48], [13, 52], [10, 56], [13, 60]
+        ],
+        buildDrumLoop([0, 4, 8, 12], [4, 12], [0, 2, 4, 6, 8, 10, 12, 14])
+      ]
+    }
+  };
+
+  function buildDrumLoop(kicks, snares, hats, claps = [], openHat = false) {
+    const coords = [];
+    for (let bar = 0; bar < 4; bar++) {
+      const off = bar * 16;
+      kicks.forEach(s => coords.push([13, off + s]));
+      snares.forEach(s => coords.push([9, off + s]));
+      hats.forEach(s => coords.push([openHat ? 1 : 2, off + s]));
+      claps.forEach(s => coords.push([4, off + s]));
+      if (bar === 3) {
+        coords.push([6, off + 14], [7, off + 15]); // 4마디 끝 필인
+      }
+    }
+    return coords;
+  }
+
+  function applyPreset(genreKey, silent = false) {
+    const preset = GENRE_PRESETS[genreKey];
+    if (!preset) return;
+    project.genre = genreKey;
+    project.bpm = preset.bpm;
+    document.getElementById('bpm-input').value = preset.bpm;
+    document.getElementById('genre-select').value = genreKey;
+
+    project.tracks.forEach((tr, idx) => {
+      tr.tone = preset.tones[idx];
+      tr.grid = createEmptyGrid();
+      preset.patterns[idx].forEach(([r, s]) => {
+        if (tr.grid[r] && s < TOTAL_STEPS) tr.grid[r][s] = true;
+      });
+    });
+
+    renderAll();
+    if (!silent) showToast(`🎶 [${genreKey.toUpperCase()}] 장르 4마디 데모 곡이 로드되었습니다!`);
+  }
+
+  // === 4. Web Audio API 멀티 신디사이저 엔진 (실시간 재생 & 오프라인 WAV 렌더링 공용) ===
+  let liveAudioCtx = null;
+  let noiseBufferCache = null;
+
+  function getNoiseBuffer(ctx) {
+    if (noiseBufferCache && noiseBufferCache.sampleRate === ctx.sampleRate) {
+      return noiseBufferCache;
+    }
+    const len = ctx.sampleRate * 1.5;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    noiseBufferCache = buf;
+    return buf;
+  }
+
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  // 개별 노트 / 타악기 소리 합성 함수
+  function triggerInstrumentSound(ctx, destNode, trackIdx, toneId, rowIdx, time, stepDur) {
+    if (trackIdx === 3) {
+      // === 드럼 킷 합성 ===
+      const drum = DRUM_ROWS[rowIdx];
+      if (!drum) return;
+      const isChip = toneId === 'chipKit';
+      const is808 = toneId === 'clubKit';
+
+      if (drum.type === 'kick' || drum.type === 'kickPunch' || drum.type === 'sub808') {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isChip ? 'square' : 'sine';
+        const startFreq = drum.type === 'kickPunch' ? 190 : 145;
+        const endFreq = drum.type === 'sub808' ? 36 : 44;
+        const decay = drum.type === 'sub808' ? 0.45 : is808 ? 0.32 : 0.22;
+
+        osc.frequency.setValueAtTime(startFreq, time);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, time + decay);
+
+        gain.gain.setValueAtTime(0.95, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + decay);
+
+        osc.connect(gain);
+        gain.connect(destNode);
+        osc.start(time);
+        osc.stop(time + decay + 0.02);
+      } else if (drum.type === 'snare' || drum.type === 'clap' || drum.type === 'rim') {
+        // 노이즈 + 바디 톤
+        const noise = ctx.createBufferSource();
+        noise.buffer = getNoiseBuffer(ctx);
+        const filter = ctx.createBiquadFilter();
+        filter.type = drum.type === 'clap' ? 'bandpass' : 'highpass';
+        filter.frequency.setValueAtTime(drum.type === 'clap' ? 1200 : 750, time);
+
+        const nGain = ctx.createGain();
+        const dur = drum.type === 'rim' ? 0.07 : 0.18;
+        nGain.gain.setValueAtTime(0.65, time);
+        nGain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+        noise.connect(filter);
+        filter.connect(nGain);
+        nGain.connect(destNode);
+        noise.start(time);
+        noise.stop(time + dur + 0.02);
+
+        if (drum.type === 'snare' || drum.type === 'rim') {
+          const osc = ctx.createOscillator();
+          const oGain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(drum.type === 'rim' ? 420 : 195, time);
+          osc.frequency.exponentialRampToValueAtTime(85, time + 0.11);
+          oGain.gain.setValueAtTime(0.45, time);
+          oGain.gain.exponentialRampToValueAtTime(0.001, time + 0.11);
+          osc.connect(oGain);
+          oGain.connect(destNode);
+          osc.start(time);
+          osc.stop(time + 0.12);
+        }
+      } else if (drum.type === 'hihat' || drum.type === 'openhat' || drum.type === 'crash' || drum.type === 'shaker') {
+        const noise = ctx.createBufferSource();
+        noise.buffer = getNoiseBuffer(ctx);
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'highpass';
+        filter.frequency.setValueAtTime(drum.type === 'shaker' ? 4500 : 6800, time);
+
+        const gain = ctx.createGain();
+        const dur = drum.type === 'crash' ? 0.65 : drum.type === 'openhat' ? 0.28 : 0.055;
+        gain.gain.setValueAtTime(drum.type === 'crash' ? 0.45 : 0.32, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(destNode);
+        noise.start(time);
+        noise.stop(time + dur + 0.02);
+      } else {
+        // 탐 / 카우벨
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = drum.type === 'cowbell' ? 'square' : 'sine';
+        const baseF = drum.type === 'cowbell' ? 560 : drum.type === 'tomHi' ? 240 : drum.type === 'tomMid' ? 170 : 115;
+        osc.frequency.setValueAtTime(baseF, time);
+        osc.frequency.exponentialRampToValueAtTime(baseF * 0.55, time + 0.18);
+        gain.gain.setValueAtTime(0.5, time);
+        gain.gain.exponentialRampToValueAtTime(0.001, time + 0.19);
+        osc.connect(gain);
+        gain.connect(destNode);
+        osc.start(time);
+        osc.stop(time + 0.2);
+      }
+      return;
+    }
+
+    // === 멜로디 / 코드 / 베이스 트랙 합성 ===
+    const note = MELODIC_NOTES[rowIdx];
+    if (!note) return;
+    const freq = midiToFreq(note.midi);
+
+    const osc = ctx.createOscillator();
+    const subOsc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+
+    let dur = stepDur * 1.4;
+
+    if (toneId === 'sawLead') {
+      osc.type = 'sawtooth';
+      subOsc.type = 'sawtooth';
+      subOsc.detune.value = 9;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2800, time);
+      filter.frequency.exponentialRampToValueAtTime(900, time + dur);
+      gain.gain.setValueAtTime(0.001, time);
+      gain.gain.linearRampToValueAtTime(0.28, time + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    } else if (toneId === 'bellLead') {
+      osc.type = 'sine';
+      subOsc.type = 'triangle';
+      subOsc.frequency.setValueAtTime(freq * 2, time);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(3400, time);
+      dur = stepDur * 2.2;
+      gain.gain.setValueAtTime(0.001, time);
+      gain.gain.linearRampToValueAtTime(0.32, time + 0.01);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    } else if (toneId === 'retroSquare') {
+      osc.type = 'square';
+      subOsc.type = 'square';
+      subOsc.detune.value = -6;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(2200, time);
+      gain.gain.setValueAtTime(0.22, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    } else if (toneId === 'epiano') {
+      osc.type = 'triangle';
+      subOsc.type = 'sine';
+      subOsc.frequency.setValueAtTime(freq * 2, time);
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1650, time);
+      dur = stepDur * 3.5;
+      gain.gain.setValueAtTime(0.001, time);
+      gain.gain.linearRampToValueAtTime(0.26, time + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    } else if (toneId === 'warmPad') {
+      osc.type = 'sawtooth';
+      subOsc.type = 'triangle';
+      subOsc.detune.value = 12;
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(980, time);
+      dur = stepDur * 4.2;
+      gain.gain.setValueAtTime(0.001, time);
+      gain.gain.linearRampToValueAtTime(0.22, time + 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    } else if (toneId === 'organ') {
+      osc.type = 'sine';
+      subOsc.type = 'square';
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1400, time);
+      dur = stepDur * 2.6;
+      gain.gain.setValueAtTime(0.22, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    } else if (toneId === 'subBass') {
+      osc.type = 'sine';
+      subOsc.type = 'triangle';
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(340, time);
+      dur = stepDur * 1.9;
+      gain.gain.setValueAtTime(0.001, time);
+      gain.gain.linearRampToValueAtTime(0.45, time + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    } else if (toneId === 'acidBass') {
+      osc.type = 'sawtooth';
+      subOsc.type = 'square';
+      filter.type = 'lowpass';
+      filter.Q.value = 7;
+      filter.frequency.setValueAtTime(1400, time);
+      filter.frequency.exponentialRampToValueAtTime(220, time + dur);
+      gain.gain.setValueAtTime(0.36, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    } else {
+      // pluckBass
+      osc.type = 'triangle';
+      subOsc.type = 'sawtooth';
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(1100, time);
+      filter.frequency.exponentialRampToValueAtTime(260, time + 0.18);
+      gain.gain.setValueAtTime(0.38, time);
+      gain.gain.exponentialRampToValueAtTime(0.001, time + dur);
+    }
+
+    osc.frequency.setValueAtTime(freq, time);
+    if (toneId !== 'bellLead' && toneId !== 'epiano') {
+      subOsc.frequency.setValueAtTime(freq, time);
+    }
+
+    osc.connect(filter);
+    subOsc.connect(filter);
+    filter.connect(gain);
+    gain.connect(destNode);
+
+    osc.start(time);
+    subOsc.start(time);
+    osc.stop(time + dur + 0.03);
+    subOsc.stop(time + dur + 0.03);
+  }
+
+  function playStepAudio(stepIdx) {
+    if (!liveAudioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) liveAudioCtx = new AC();
+    }
+    if (!liveAudioCtx) return;
+    if (liveAudioCtx.state === 'suspended') liveAudioCtx.resume();
+
+    const now = liveAudioCtx.currentTime;
+    const stepDur = (60 / project.bpm) / 4;
+    const anySolo = project.tracks.some(t => t.solo);
+
+    const masterGain = liveAudioCtx.createGain();
+    masterGain.gain.value = project.masterVol;
+    masterGain.connect(liveAudioCtx.destination);
+
+    project.tracks.forEach((tr, tIdx) => {
+      const audible = anySolo ? tr.solo : !tr.mute;
+      if (!audible) {
+        meterLevels[tIdx] *= 0.5;
+        return;
+      }
+
+      const trGain = liveAudioCtx.createGain();
+      trGain.gain.value = tr.volume;
+
+      let dest = trGain;
+      if (liveAudioCtx.createStereoPanner) {
+        const panner = liveAudioCtx.createStereoPanner();
+        panner.pan.value = tr.pan;
+        trGain.connect(panner);
+        panner.connect(masterGain);
+      } else {
+        trGain.connect(masterGain);
+      }
+
+      let hitCount = 0;
+      for (let r = 0; r < NUM_ROWS; r++) {
+        if (tr.grid[r][stepIdx]) {
+          triggerInstrumentSound(liveAudioCtx, dest, tIdx, tr.tone, r, now, stepDur);
+          hitCount++;
+        }
+      }
+      if (hitCount > 0) {
+        meterLevels[tIdx] = Math.min(100, tr.volume * 100 * (0.75 + hitCount * 0.12));
+      } else {
+        meterLevels[tIdx] *= 0.55;
+      }
+    });
+
+    updateMetersUI();
+  }
+
+  function previewNote(trackIdx, rowIdx) {
+    if (!liveAudioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) liveAudioCtx = new AC();
+    }
+    if (!liveAudioCtx) return;
+    if (liveAudioCtx.state === 'suspended') liveAudioCtx.resume();
+
+    const tr = project.tracks[trackIdx];
+    const gain = liveAudioCtx.createGain();
+    gain.gain.value = tr.volume * project.masterVol;
+    gain.connect(liveAudioCtx.destination);
+    triggerInstrumentSound(liveAudioCtx, gain, trackIdx, tr.tone, rowIdx, liveAudioCtx.currentTime, 0.22);
+  }
+
+  // === 5. 실시간 시퀀서 재생 제어 ===
+  function startPlayback() {
+    if (isPlaying) return;
+    isPlaying = true;
+    const playBtn = document.getElementById('btn-play');
+    playBtn.classList.add('playing');
+    playBtn.textContent = '⏸ 일시정지 (Space)';
+
+    const tick = () => {
+      if (!isPlaying) return;
+      playStepAudio(currentStep);
+      highlightPlayhead(currentStep);
+
+      const barNum = Math.floor(currentStep / 16) + 1;
+      document.getElementById('play-pos-label').textContent = `마디 ${barNum} · 스텝 ${currentStep + 1} / 64`;
+
+      currentStep = (currentStep + 1) % TOTAL_STEPS;
+      const stepMs = ((60 / project.bpm) / 4) * 1000;
+      timerId = setTimeout(tick, stepMs);
+    };
+    tick();
+  }
+
+  function pausePlayback() {
+    isPlaying = false;
+    clearTimeout(timerId);
+    const playBtn = document.getElementById('btn-play');
+    playBtn.classList.remove('playing');
+    playBtn.textContent = '▶ 재생 (Space)';
+  }
+
+  function stopPlayback() {
+    pausePlayback();
+    currentStep = 0;
+    highlightPlayhead(-1);
+    document.getElementById('play-pos-label').textContent = `마디 1 · 스텝 1 / 64`;
+    meterLevels = [0, 0, 0, 0];
+    updateMetersUI();
+  }
+
+  // === 6. 오프라인 WAV 오디오 렌더링 & 다운로드 ===
+  async function exportWavFile() {
+    const btn = document.getElementById('btn-export-wav');
+    btn.disabled = true;
+    btn.textContent = '⏳ WAV 렌더링 중...';
+
+    try {
+      const sampleRate = 44100;
+      const stepDur = (60 / project.bpm) / 4;
+      const totalDuration = stepDur * TOTAL_STEPS + 0.8; // 잔향 여유 0.8초
+      const totalSamples = Math.ceil(sampleRate * totalDuration);
+
+      const OfflineAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const offlineCtx = new OfflineAC(2, totalSamples, sampleRate);
+
+      const masterGain = offlineCtx.createGain();
+      masterGain.gain.value = project.masterVol;
+      masterGain.connect(offlineCtx.destination);
+
+      const anySolo = project.tracks.some(t => t.solo);
+
+      project.tracks.forEach((tr, tIdx) => {
+        const audible = anySolo ? tr.solo : !tr.mute;
+        if (!audible) return;
+
+        const trGain = offlineCtx.createGain();
+        trGain.gain.value = tr.volume;
+
+        let dest = trGain;
+        if (offlineCtx.createStereoPanner) {
+          const panner = offlineCtx.createStereoPanner();
+          panner.pan.value = tr.pan;
+          trGain.connect(panner);
+          panner.connect(masterGain);
+        } else {
+          trGain.connect(masterGain);
+        }
+
+        for (let s = 0; s < TOTAL_STEPS; s++) {
+          const time = s * stepDur;
+          for (let r = 0; r < NUM_ROWS; r++) {
+            if (tr.grid[r][s]) {
+              triggerInstrumentSound(offlineCtx, dest, tIdx, tr.tone, r, time, stepDur);
+            }
+          }
+        }
+      });
+
+      const renderedBuffer = await offlineCtx.startRendering();
+      const wavBlob = audioBufferToWav(renderedBuffer);
+      const url = URL.createObjectURL(wavBlob);
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `STUDIO4_${project.genre}_${project.bpm}BPM.wav`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+      showToast(`🎵 고음질 스테레오 WAV 파일 출력이 완료되었습니다!`);
+    } catch (err) {
+      showToast('WAV 렌더링 중 오류가 발생했습니다.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🎵 WAV 음원 출력';
+    }
+  }
+
+  function audioBufferToWav(buffer) {
+    const numChannels = buffer.numberOfChannels;
+    const sampleRate = buffer.sampleRate;
+    const format = 1; // PCM
+    const bitDepth = 16;
+    const samples = buffer.length;
+    const blockAlign = numChannels * (bitDepth / 8);
+    const byteRate = sampleRate * blockAlign;
+    const dataSize = samples * blockAlign;
+    const arrayBuffer = new ArrayBuffer(44 + dataSize);
+    const view = new DataView(arrayBuffer);
+
+    function writeString(offset, str) {
+      for (let i = 0; i < str.length; i++) {
+        view.setUint8(offset + i, str.charCodeAt(i));
+      }
+    }
+
+    writeString(0, 'RIFF');
+    view.setUint32(4, 36 + dataSize, true);
+    writeString(8, 'WAVE');
+    writeString(12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, format, true);
+    view.setUint16(22, numChannels, true);
+    view.setUint32(24, sampleRate, true);
+    view.setUint32(28, byteRate, true);
+    view.setUint16(32, blockAlign, true);
+    view.setUint16(34, bitDepth, true);
+    writeString(36, 'data');
+    view.setUint32(40, dataSize, true);
+
+    const channels = [];
+    for (let ch = 0; ch < numChannels; ch++) {
+      channels.push(buffer.getChannelData(ch));
+    }
+
+    let offset = 44;
+    for (let i = 0; i < samples; i++) {
+      for (let ch = 0; ch < numChannels; ch++) {
+        let sample = Math.max(-1, Math.min(1, channels[ch][i]));
+        sample = sample < 0 ? sample * 0x8000 : sample * 0x7FFF;
+        view.setInt16(offset, sample, true);
+        offset += 2;
+      }
+    }
+
+    return new Blob([arrayBuffer], { type: 'audio/wav' });
+  }
+
+  // === 7. UI 렌더링 (편곡 타임라인, 피아노 롤, 믹서) ===
+  function renderArrangement() {
+    const wrap = document.getElementById('arrangement-grid');
+    wrap.innerHTML = '';
+
+    TRACK_CONFIGS.forEach((cfg, tIdx) => {
+      const tr = project.tracks[tIdx];
+      const row = document.createElement('div');
+      row.className = 'arr-row';
+
+      // 좌측 트랙 선택 카드
+      const sel = document.createElement('div');
+      sel.className = `track-selector ${selectedTrack === tIdx ? 'active' : ''}`;
+      sel.innerHTML = `
+        <div style="display:flex;align-items:center;">
+          <div class="track-badge" style="background:${cfg.color};"></div>
+          <div>
+            <div style="font-size:13px;font-weight:800;">${cfg.name}</div>
+            <div style="font-size:11px;color:var(--text-sub);">${cfg.tones.find(t => t.id === tr.tone)?.label || ''}</div>
+          </div>
+        </div>
+        <span style="font-size:11px;color:${tr.mute ? '#ef4444' : '#10b981'};font-weight:800;">${tr.mute ? 'MUTE' : 'ON'}</span>
+      `;
+      sel.onclick = () => {
+        selectedTrack = tIdx;
+        renderAll();
+      };
+      row.appendChild(sel);
+
+      // 우측 4마디 클립 미리보기
+      for (let b = 0; b < NUM_BARS; b++) {
+        const clip = document.createElement('div');
+        clip.className = `bar-clip ${selectedTrack === tIdx && selectedBar === b ? 'active-bar' : ''}`;
+        clip.dataset.barIndex = b;
+
+        let noteCount = 0;
+        const stepHeights = Array(16).fill(0);
+        for (let s = 0; s < 16; s++) {
+          const globalS = b * 16 + s;
+          for (let r = 0; r < NUM_ROWS; r++) {
+            if (tr.grid[r][globalS]) {
+              noteCount++;
+              stepHeights[s] = Math.max(stepHeights[s], ((NUM_ROWS - r) / NUM_ROWS) * 100);
+            }
+          }
+        }
+
+        clip.innerHTML = `
+          <div class="bar-clip-header">
+            <span>BAR ${b + 1}</span>
+            <span>${noteCount} notes</span>
+          </div>
+          <div class="mini-notes">
+            ${stepHeights.map(h => `<div class="mini-dot" style="height:${Math.max(8, h)}%;background:${h > 0 ? cfg.color : '#1c2638'};"></div>`).join('')}
+          </div>
+        `;
+        clip.onclick = () => {
+          selectedTrack = tIdx;
+          selectedBar = b;
+          renderAll();
+        };
+        row.appendChild(clip);
+      }
+
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderPianoRoll() {
+    const cfg = TRACK_CONFIGS[selectedTrack];
+    const tr = project.tracks[selectedTrack];
+
+    document.getElementById('editor-track-badge').style.background = cfg.color;
+    document.getElementById('editor-title').textContent = `트랙 ${selectedTrack + 1}: ${cfg.name}`;
+
+    document.querySelectorAll('.bar-tab').forEach(tab => {
+      tab.classList.toggle('active', Number(tab.dataset.bar) === selectedBar);
+    });
+
+    // 좌측 건반 / 드럼 패드 라벨
+    const keysWrap = document.getElementById('piano-keys');
+    keysWrap.innerHTML = '';
+    for (let r = 0; r < NUM_ROWS; r++) {
+      const key = document.createElement('div');
+      if (cfg.isDrum) {
+        key.className = 'key-label drum';
+        key.innerHTML = `<span>${DRUM_ROWS[r].name}</span>`;
+      } else {
+        const n = MELODIC_NOTES[r];
+        key.className = `key-label ${n.black ? 'black' : 'white'}`;
+        key.innerHTML = `<span>${n.name}</span><span style="opacity:0.5;font-size:9px;">♪</span>`;
+      }
+      key.onclick = () => previewNote(selectedTrack, r);
+      keysWrap.appendChild(key);
+    }
+
+    // 우측 16스텝 그리드
+    const gridWrap = document.getElementById('step-grid');
+    gridWrap.style.setProperty('--active-track-color', cfg.color);
+    gridWrap.innerHTML = '';
+
+    const barOffset = selectedBar * STEPS_PER_BAR;
+
+    for (let r = 0; r < NUM_ROWS; r++) {
+      const isBlackRow = !cfg.isDrum && MELODIC_NOTES[r].black;
+      for (let s = 0; s < STEPS_PER_BAR; s++) {
+        const globalS = barOffset + s;
+        const cell = document.createElement('div');
+        cell.className = `step-cell ${isBlackRow ? 'black-row' : ''} ${s % 4 === 0 ? 'beat-start' : ''} ${tr.grid[r][globalS] ? 'on' : ''}`;
+        cell.dataset.localStep = s;
+
+        cell.onclick = () => {
+          const nextVal = !tr.grid[r][globalS];
+          tr.grid[r][globalS] = nextVal;
+          cell.classList.toggle('on', nextVal);
+          if (nextVal) previewNote(selectedTrack, r);
+          renderArrangement();
+        };
+        gridWrap.appendChild(cell);
+      }
+    }
+  }
+
+  function renderMixer() {
+    const list = document.getElementById('mixer-list');
+    list.innerHTML = '';
+
+    TRACK_CONFIGS.forEach((cfg, idx) => {
+      const tr = project.tracks[idx];
+      const strip = document.createElement('div');
+      strip.className = 'mixer-strip';
+      strip.innerHTML = `
+        <div class="mixer-top">
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span style="width:10px;height:10px;border-radius:50%;background:${cfg.color};"></span>
+            <span>${cfg.name}</span>
+          </div>
+          <div class="ms-btns">
+            <button class="ms-btn mute ${tr.mute ? 'active' : ''}" data-act="mute">M</button>
+            <button class="ms-btn solo ${tr.solo ? 'active' : ''}" data-act="solo">S</button>
+          </div>
+        </div>
+
+        <select class="tone-select" style="width:100%;font-size:12px;">
+          ${cfg.tones.map(t => `<option value="${t.id}" ${tr.tone === t.id ? 'selected' : ''}>🎹 ${t.label}</option>`).join('')}
+        </select>
+
+        <div class="slider-row">
+          <span style="min-width:28px;">VOL</span>
+          <input type="range" class="vol-slider" min="0" max="100" value="${Math.round(tr.volume * 100)}">
+          <span class="vol-label" style="min-width:32px;text-align:right;">${Math.round(tr.volume * 100)}%</span>
+        </div>
+
+        <div class="slider-row">
+          <span style="min-width:28px;">PAN</span>
+          <input type="range" class="pan-slider" min="-100" max="100" value="${Math.round(tr.pan * 100)}">
+          <span class="pan-label" style="min-width:32px;text-align:right;">${tr.pan === 0 ? 'C' : (tr.pan > 0 ? 'R' + Math.round(tr.pan * 100) : 'L' + Math.abs(Math.round(tr.pan * 100)))}</span>
+        </div>
+
+        <div class="meter-bar"><div class="meter-fill" id="meter-${idx}"></div></div>
+      `;
+
+      strip.querySelector('[data-act="mute"]').onclick = () => {
+        tr.mute = !tr.mute;
+        renderAll();
+      };
+      strip.querySelector('[data-act="solo"]').onclick = () => {
+        tr.solo = !tr.solo;
+        renderAll();
+      };
+      strip.querySelector('.tone-select').onchange = e => {
+        tr.tone = e.target.value;
+        renderArrangement();
+      };
+      strip.querySelector('.vol-slider').oninput = e => {
+        tr.volume = Number(e.target.value) / 100;
+        strip.querySelector('.vol-label').textContent = `${e.target.value}%`;
+      };
+      strip.querySelector('.pan-slider').oninput = e => {
+        const v = Number(e.target.value);
+        tr.pan = v / 100;
+        strip.querySelector('.pan-label').textContent = v === 0 ? 'C' : (v > 0 ? 'R' + v : 'L' + Math.abs(v));
+      };
+
+      list.appendChild(strip);
+    });
+  }
+
+  function highlightPlayhead(stepIdx) {
+    document.querySelectorAll('.step-cell.playhead').forEach(el => el.classList.remove('playhead'));
+    document.querySelectorAll('.bar-clip.playing-bar').forEach(el => el.classList.remove('playing-bar'));
+
+    if (stepIdx < 0) return;
+    const bar = Math.floor(stepIdx / 16);
+    const localStep = stepIdx % 16;
+
+    document.querySelectorAll(`.bar-clip[data-bar-index="${bar}"]`).forEach(el => el.classList.add('playing-bar'));
+
+    if (bar === selectedBar) {
+      document.querySelectorAll(`.step-cell[data-local-step="${localStep}"]`).forEach(el => el.classList.add('playhead'));
+    }
+  }
+
+  function updateMetersUI() {
+    for (let i = 0; i < 4; i++) {
+      const el = document.getElementById(`meter-${i}`);
+      if (el) el.style.width = `${Math.min(100, meterLevels[i])}%`;
+    }
+  }
+
+  function renderAll() {
+    renderArrangement();
+    renderPianoRoll();
+    renderMixer();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  // === 8. 이벤트 바인딩 & 프로젝트 저장/불러오기 ===
+  document.getElementById('btn-play').onclick = () => isPlaying ? pausePlayback() : startPlayback();
+  document.getElementById('btn-stop').onclick = stopPlayback;
+
+  document.getElementById('bpm-input').onchange = e => {
+    project.bpm = Math.max(60, Math.min(180, Number(e.target.value) || 120));
+    e.target.value = project.bpm;
+  };
+
+  document.getElementById('genre-select').onchange = e => {
+    applyPreset(e.target.value);
+  };
+  document.getElementById('btn-load-preset').onclick = () => {
+    applyPreset(document.getElementById('genre-select').value);
+  };
+
+  document.querySelectorAll('.bar-tab').forEach(tab => {
+    tab.onclick = () => {
+      selectedBar = Number(tab.dataset.bar);
+      renderAll();
+    };
+  });
+
+  document.getElementById('btn-copy-bar').onclick = () => {
+    const tr = project.tracks[selectedTrack];
+    for (let r = 0; r < NUM_ROWS; r++) {
+      for (let s = 0; s < 16; s++) {
+        const val = tr.grid[r][s];
+        tr.grid[r][16 + s] = val;
+        tr.grid[r][32 + s] = val;
+        tr.grid[r][48 + s] = val;
+      }
+    }
+    renderAll();
+    showToast('📋 1마디 패턴을 2·3·4마디에 모두 복제했습니다!');
+  };
+
+  document.getElementById('btn-clear-bar').onclick = () => {
+    const tr = project.tracks[selectedTrack];
+    const off = selectedBar * 16;
+    for (let r = 0; r < NUM_ROWS; r++) {
+      for (let s = 0; s < 16; s++) {
+        tr.grid[r][off + s] = false;
+      }
+    }
+    renderAll();
+  };
+
+  document.getElementById('btn-reset-all').onclick = () => {
+    stopPlayback();
+    project.tracks.forEach(tr => tr.grid = createEmptyGrid());
+    renderAll();
+    showToast('✨ 빈 4마디 프로젝트로 초기화되었습니다.');
+  };
+
+  document.getElementById('master-vol').oninput = e => {
+    project.masterVol = Number(e.target.value) / 100;
+    document.getElementById('master-vol-val').textContent = `${e.target.value}%`;
+  };
+
+  // JSON 프로젝트 저장
+  document.getElementById('btn-save-proj').onclick = () => {
+    const blob = new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `STUDIO4_Project_${project.genre}_${project.bpm}BPM.json`;
+    a.click();
+    showToast('💾 프로젝트 파일(.json)이 저장되었습니다!');
+  };
+
+  // JSON 프로젝트 불러오기
+  document.getElementById('file-load-proj').onchange = async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const loaded = JSON.parse(text);
+      if (loaded && Array.isArray(loaded.tracks) && loaded.tracks.length === 4) {
+        stopPlayback();
+        project = loaded;
+        document.getElementById('bpm-input').value = project.bpm;
+        document.getElementById('genre-select').value = project.genre || 'lofi';
+        document.getElementById('master-vol').value = Math.round((project.masterVol || 0.85) * 100);
+        document.getElementById('master-vol-val').textContent = `${Math.round((project.masterVol || 0.85) * 100)}%`;
+        renderAll();
+        showToast('📂 저장된 프로젝트를 성공적으로 불러왔습니다!');
+      } else {
+        throw new Error('Invalid format');
+      }
+    } catch (err) {
+      showToast('올바른 STUDIO 4 프로젝트 파일이 아닙니다.');
+    }
+    e.target.value = '';
+  };
+
+  document.getElementById('btn-export-wav').onclick = exportWavFile;
+
+  window.addEventListener('keydown', e => {
+    if (['INPUT', 'SELECT'].includes(e.target.tagName)) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      isPlaying ? pausePlayback() : startPlayback();
+    }
+  });
+
+  // 초기 기본 프리셋 로드
+  applyPreset('lofi', true);
+})();
+</script>
+</body>
+</html>
